@@ -1,0 +1,64 @@
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    errors = []
+    for error in exc.errors():
+        if 'ctx' in error and 'error' in error['ctx'] and isinstance(error['ctx']['error'], dict):
+            errors.append(error['ctx']['error'])
+        else:
+            field = ".".join(str(loc) for loc in error['loc'] if loc != 'body')
+            errors.append({
+                'error': 'validation_error',
+                'field': field,
+                'message': error['msg'],
+                'detail': f"{error['msg']} at {field}" if field else error['msg']
+            })
+    
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={
+            'status': 'error',
+            'message': 'Validation error',
+            'errors': errors
+        }
+    )
+
+app = FastAPI(
+    lifespan=lifespan,
+    title=" PlatformX API",
+    description="API for PlatformX with Bearer token authentication",
+    exception_handlers={
+        RequestValidationError: validation_exception_handler,
+        ValidationError: validation_exception_handler
+    },
+    version="1.0.0",
+    swagger_ui_parameters={"persistAuthorization": True}
+)
+
+origins = ["*"]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Include routers
+from app.api.v1.auth import router as auth_router
+
+app.include_router(auth_router, prefix="/api/v1")
+
+@app.get("/")
+def root():
+    return {"message": "Welcome to PlatformX API"}
