@@ -56,8 +56,10 @@ app.add_middleware(
 
 # Include routers
 from app.api.v1.auth import router as auth_router
+from app.api.v1.organizations import router as org_router
 
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(org_router, prefix="/api/v1")
 
 @app.get("/")
 def root():

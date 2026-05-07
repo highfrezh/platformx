@@ -53,4 +53,7 @@ htmlcov/
 Thumbs.db
 proposal.md
 roadmap.md
+venv/*
+__pycache__/*
+
 

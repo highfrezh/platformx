@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from app.core.config import settings
 from app.database.session import Base
+from app import models  # Ensure all models are imported
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
