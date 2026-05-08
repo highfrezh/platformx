@@ -40,3 +40,4 @@ class Organization(Base):
     # Relationships
     owner = relationship("User", back_populates="owned_organizations")
     members = relationship("Membership", back_populates="organization", cascade="all, delete-orphan")
+    plans = relationship("Plan", back_populates="organization", cascade="all, delete-orphan")
