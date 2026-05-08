@@ -30,6 +30,7 @@ class Plan(Base):
     organization = relationship("Organization", back_populates="plans")
     memberships = relationship("PlanMembership", back_populates="plan", cascade="all, delete-orphan")
     cycles = relationship("RotationCycle", back_populates="plan", cascade="all, delete-orphan")
+    contributions = relationship("Contribution", back_populates="plan", cascade="all, delete-orphan")
 
 class PlanMembership(Base):
     __tablename__ = "plan_memberships"
