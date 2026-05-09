@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from app.database.session import get_db
@@ -6,6 +6,7 @@ from app.api.deps import get_current_user
 from app.models.user import User
 from app.schemas.contribution import ContributionCreate, ContributionOut, ContributionProcess
 from app.services.contribution_service import ContributionService
+from app.utils.s3_utils import s3_service
 
 router = APIRouter(prefix="/contributions", tags=["contributions"])
 
@@ -40,3 +41,26 @@ async def get_plan_contributions(
     current_user: User = Depends(get_current_user)
 ):
     return await ContributionService.get_plan_contributions(db, current_user.id, plan_id)
+
+@router.post("/upload-receipt")
+async def upload_receipt(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "application/pdf"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid file type. Only JPEG, PNG, and PDF are allowed."
+        )
+        
+    content = await file.read()
+    try:
+        url = s3_service.upload_file(content, file.filename, file.content_type)
+        return {"url": url}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
