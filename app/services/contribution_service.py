@@ -7,6 +7,7 @@ from app.models.plan import Plan, PlanMembership
 from app.models.organization import Membership, MemberRole
 from app.schemas.contribution import ContributionCreate, ContributionProcess
 from app.tasks.ocr_tasks import process_receipt_ocr
+from app.services.user_service import UserService
 
 class ContributionService:
     @staticmethod
@@ -79,6 +80,12 @@ class ContributionService:
         
         await db.commit()
         await db.refresh(contrib)
+        
+        # Trigger stats update if approved
+        if contrib.status == ContributionStatus.APPROVED:
+            # Simple assumption for MVP: if approved, it's considered on time
+            await UserService.update_stats_on_contribution(db, contrib.user_id, is_on_time=True)
+            
         return contrib
 
     @staticmethod

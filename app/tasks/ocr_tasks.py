@@ -1,7 +1,7 @@
 from app.core.celery_app import celery_app
 from app.services.ocr_service import OCRService
 from app.models.contribution import Contribution
-from sqlalchemy import create_url, create_engine
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 import logging
@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 # Create a synchronous engine for Celery tasks
 # Celery workers usually work better with synchronous DB connections
-sync_db_url = settings.DATABASE_URL.replace("+aiomysql", "")
+sync_db_url = settings.DATABASE_URL.replace("aiomysql", "mysqlconnector")
 engine = create_engine(sync_db_url)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

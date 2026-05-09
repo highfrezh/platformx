@@ -19,6 +19,7 @@ class User(Base):
     # Relationships
     owned_organizations = relationship("Organization", back_populates="owner")
     memberships = relationship("Membership", back_populates="user", cascade="all, delete-orphan")
+    stats = relationship("UserStats", back_populates="user", uselist=False, cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<User(email={self.email})>"

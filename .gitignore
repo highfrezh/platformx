@@ -24,6 +24,7 @@ wheels/
 
 # Virtual Environments
 venv/
+venv_wsl/
 env/
 ENV/
 .venv/

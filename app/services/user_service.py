@@ -38,3 +38,30 @@ class UserService:
             raise HTTPException(status_code=400, detail="Inactive user")
             
         return user
+
+    @staticmethod
+    async def get_or_create_stats(db: AsyncSession, user_id: str):
+        from app.models.user_stats import UserStats
+        result = await db.execute(select(UserStats).where(UserStats.user_id == user_id))
+        stats = result.scalar_one_or_none()
+        if not stats:
+            stats = UserStats(user_id=user_id)
+            db.add(stats)
+            await db.commit()
+            await db.refresh(stats)
+        return stats
+
+    @staticmethod
+    async def update_stats_on_contribution(db: AsyncSession, user_id: str, is_on_time: bool = True):
+        stats = await UserService.get_or_create_stats(db, user_id)
+        stats.total_contributions += 1
+        if is_on_time:
+            stats.on_time_count += 1
+            stats.current_streak += 1
+        else:
+            stats.late_count += 1
+            stats.current_streak = 0
+            
+        await db.commit()
+        await db.refresh(stats)
+        return stats
