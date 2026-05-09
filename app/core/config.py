@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int 
     REFRESH_TOKEN_EXPIRE_DAYS: int
 
+    # Storage Configuration
+    STORAGE_TYPE: str = "local" # local or s3
+    LOCAL_STORAGE_PATH: str = "uploads"
+    BASE_URL: str = "http://localhost:8000"
+
     # S3/R2 Configuration
     S3_BUCKET: Optional[str] = None
     S3_ACCESS_KEY: Optional[str] = None

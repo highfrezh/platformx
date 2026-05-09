@@ -3,7 +3,10 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
+import os
+from app.core.config import settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -64,6 +67,12 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(org_router, prefix="/api/v1")
 app.include_router(plan_router, prefix="/api/v1")
 app.include_router(contrib_router, prefix="/api/v1")
+
+# Mount local storage if enabled
+if settings.STORAGE_TYPE == "local":
+    if not os.path.exists(settings.LOCAL_STORAGE_PATH):
+        os.makedirs(settings.LOCAL_STORAGE_PATH)
+    app.mount(f"/{settings.LOCAL_STORAGE_PATH}", StaticFiles(directory=settings.LOCAL_STORAGE_PATH), name="storage")
 
 @app.get("/")
 def root():
