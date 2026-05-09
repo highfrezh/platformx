@@ -21,6 +21,11 @@ class Contribution(Base):
     status = Column(Enum(ContributionStatus), default=ContributionStatus.PENDING, nullable=False)
     receipt_url = Column(String(500), nullable=True)
     admin_notes = Column(String(500), nullable=True)
+    
+    # OCR Data
+    extracted_amount = Column(Numeric(15, 2), nullable=True)
+    extracted_date = Column(DateTime(timezone=True), nullable=True)
+    
     submitted_at = Column(DateTime(timezone=True), server_default=func.now())
     processed_at = Column(DateTime(timezone=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

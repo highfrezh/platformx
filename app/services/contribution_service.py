@@ -6,6 +6,7 @@ from app.models.contribution import Contribution, ContributionStatus
 from app.models.plan import Plan, PlanMembership
 from app.models.organization import Membership, MemberRole
 from app.schemas.contribution import ContributionCreate, ContributionProcess
+from app.tasks.ocr_tasks import process_receipt_ocr
 
 class ContributionService:
     @staticmethod
@@ -34,6 +35,11 @@ class ContributionService:
         db.add(new_contrib)
         await db.commit()
         await db.refresh(new_contrib)
+        
+        # Trigger OCR if a receipt is provided
+        if new_contrib.receipt_url:
+            process_receipt_ocr.delay(new_contrib.id, new_contrib.receipt_url)
+            
         return new_contrib
 
     @staticmethod

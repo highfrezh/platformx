@@ -1,6 +1,10 @@
-import boto3
 import os
-from botocore.exceptions import ClientError
+try:
+    import boto3
+    from botocore.exceptions import ClientError
+except ImportError:
+    boto3 = None
+    ClientError = Exception
 from app.core.config import settings
 import uuid
 import logging
@@ -14,6 +18,8 @@ class StorageService:
         self.client = None
         
         if self.storage_type == "s3":
+            if not boto3:
+                raise Exception("boto3 is not installed. Run 'pip install boto3' to use S3 storage.")
             if settings.S3_ACCESS_KEY and settings.S3_SECRET_KEY:
                 self.client = boto3.client(
                     's3',
