@@ -80,6 +80,65 @@ class ReportService:
 
     @staticmethod
     async def export_excel(db: AsyncSession, org_id: str):
-        # We'll implement this once openpyxl is available
-        # For now, return a placeholder
-        pass
+        from openpyxl import Workbook
+        from openpyxl.styles import Font
+        
+        # Get all contributions for the organization
+        result = await db.execute(
+            select(
+                Contribution.id,
+                Contribution.amount,
+                Contribution.status,
+                Contribution.created_at,
+                User.full_name,
+                Plan.name.label("plan_name")
+            )
+            .join(User, Contribution.user_id == User.id)
+            .join(Plan, Contribution.plan_id == Plan.id)
+            .where(Plan.organization_id == org_id)
+            .order_by(Contribution.created_at.desc())
+        )
+        contributions = result.all()
+
+        # Create Workbook
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Contributions Report"
+
+        # Header
+        headers = ["Date", "Member Name", "Plan", "Amount", "Status", "ID"]
+        ws.append(headers)
+        
+        # Style headers
+        for cell in ws[1]:
+            cell.font = Font(bold=True)
+
+        # Data
+        for c in contributions:
+            ws.append([
+                c.created_at.strftime("%Y-%m-%d %H:%M"),
+                c.full_name or "N/A",
+                c.plan_name,
+                float(c.amount),
+                c.status.value,
+                c.id
+            ])
+
+        # Adjust column width
+        for col in ws.columns:
+            max_length = 0
+            column = col[0].column_letter
+            for cell in col:
+                try:
+                    if len(str(cell.value)) > max_length:
+                        max_length = len(str(cell.value))
+                except:
+                    pass
+            adjusted_width = (max_length + 2)
+            ws.column_dimensions[column].width = adjusted_width
+
+        # Save to memory
+        output = io.BytesIO()
+        wb.save(output)
+        output.seek(0)
+        return output

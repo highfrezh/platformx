@@ -36,6 +36,7 @@ async def ocr_override(
 ):
     return await ContributionService.ocr_override(db, current_user.id, contribution_id, override_in)
 
+@router.get("/", response_model=List[ContributionOut])
 @router.get("/me", response_model=List[ContributionOut])
 async def get_my_contributions(
     db: AsyncSession = Depends(get_db),
@@ -73,6 +74,31 @@ async def upload_receipt(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e)
         )
+
+@router.get("/{contribution_id}", response_model=ContributionOut)
+async def get_contribution(
+    contribution_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await ContributionService.get_contribution(db, current_user.id, contribution_id)
+
+@router.patch("/{contribution_id}", response_model=ContributionOut)
+async def update_contribution(
+    contribution_id: str,
+    amount: float = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await ContributionService.update_contribution(db, current_user.id, contribution_id, amount)
+
+@router.delete("/{contribution_id}")
+async def delete_contribution(
+    contribution_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await ContributionService.delete_contribution(db, current_user.id, contribution_id)
 
 @router.post("/{contribution_id}/approve", response_model=ContributionOut)
 async def approve_contribution(

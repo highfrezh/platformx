@@ -176,3 +176,48 @@ class ContributionService:
         await db.commit()
         await db.refresh(contrib)
         return contrib
+
+    @staticmethod
+    async def get_contribution(db: AsyncSession, user_id: str, contrib_id: str):
+        result = await db.execute(select(Contribution).where(Contribution.id == contrib_id))
+        contrib = result.scalar_one_or_none()
+        if not contrib:
+            raise HTTPException(status_code=404, detail="Contribution not found")
+        return contrib
+
+    @staticmethod
+    async def update_contribution(db: AsyncSession, user_id: str, contrib_id: str, amount: float = None):
+        result = await db.execute(select(Contribution).where(Contribution.id == contrib_id))
+        contrib = result.scalar_one_or_none()
+        if not contrib:
+            raise HTTPException(status_code=404, detail="Contribution not found")
+        
+        if contrib.user_id != user_id:
+            raise HTTPException(status_code=403, detail="Not authorized to update this contribution.")
+            
+        if contrib.status != ContributionStatus.PENDING:
+            raise HTTPException(status_code=400, detail="Can only update pending contributions.")
+
+        if amount:
+            contrib.amount = amount
+        
+        await db.commit()
+        await db.refresh(contrib)
+        return contrib
+
+    @staticmethod
+    async def delete_contribution(db: AsyncSession, user_id: str, contrib_id: str):
+        result = await db.execute(select(Contribution).where(Contribution.id == contrib_id))
+        contrib = result.scalar_one_or_none()
+        if not contrib:
+            raise HTTPException(status_code=404, detail="Contribution not found")
+        
+        if contrib.user_id != user_id:
+            raise HTTPException(status_code=403, detail="Not authorized to delete this contribution.")
+            
+        if contrib.status != ContributionStatus.PENDING:
+            raise HTTPException(status_code=400, detail="Can only delete pending contributions.")
+
+        await db.delete(contrib)
+        await db.commit()
+        return {"detail": "Contribution deleted successfully."}

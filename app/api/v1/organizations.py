@@ -45,6 +45,7 @@ async def join_organization(
 ):
     return await OrganizationService.join_organization(db, current_user.id, join_in.invite_code)
 
+@router.get("/", response_model=List[OrganizationOut])
 @router.get("/me", response_model=List[OrganizationOut])
 async def get_my_organizations(
     db: AsyncSession = Depends(get_db),
