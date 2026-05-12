@@ -37,7 +37,7 @@ class PlanService:
         return new_plan
 
     @staticmethod
-    async def join_plan(db: AsyncSession, user_id: str, plan_id: str):
+    async def join_plan(db: AsyncSession, user_id: str, plan_id: str, join_in: any = None):
         # Get the plan
         result = await db.execute(select(Plan).where(Plan.id == plan_id))
         plan = result.scalar_one_or_none()
@@ -70,7 +70,12 @@ class PlanService:
                 detail="Already a member of this plan."
             )
             
-        new_membership = PlanMembership(plan_id=plan_id, user_id=user_id)
+        new_membership = PlanMembership(
+            plan_id=plan_id, 
+            user_id=user_id,
+            target_amount=join_in.target_amount if join_in else None,
+            target_frequency=join_in.target_frequency if join_in else None
+        )
         db.add(new_membership)
         
         # If ROTATIONAL, create a rotation cycle for this user
@@ -82,7 +87,6 @@ class PlanService:
             ordinal = count_result.scalar() + 1
             
             # Simple due date calculation (e.g. 1 month apart)
-            # In a real app, this would be based on the frequency and start date
             due_date = datetime.now() + timedelta(days=30 * ordinal)
             
             cycle = RotationCycle(
@@ -109,3 +113,111 @@ class PlanService:
         if not plan:
             raise HTTPException(status_code=404, detail="Plan not found")
         return plan
+
+    @staticmethod
+    async def update_plan(db: AsyncSession, user_id: str, plan_id: str, plan_update: any):
+        plan = await PlanService.get_plan(db, plan_id)
+        
+        # Verify user is ADMIN of the organization
+        result = await db.execute(
+            select(Membership).where(
+                Membership.user_id == user_id,
+                Membership.organization_id == plan.organization_id,
+                Membership.role == MemberRole.ADMIN
+            )
+        )
+        if not result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Only organization admins can update plans.")
+
+        if plan_update.name: plan.name = plan_update.name
+        if plan_update.description: plan.description = plan_update.description
+        if plan_update.contribution_frequency: plan.contribution_frequency = plan_update.contribution_frequency
+        if plan_update.fixed_amount is not None: plan.fixed_amount = plan_update.fixed_amount
+
+        await db.commit()
+        await db.refresh(plan)
+        return plan
+
+    @staticmethod
+    async def delete_plan(db: AsyncSession, user_id: str, plan_id: str):
+        plan = await PlanService.get_plan(db, plan_id)
+        
+        # Verify user is ADMIN of the organization
+        result = await db.execute(
+            select(Membership).where(
+                Membership.user_id == user_id,
+                Membership.organization_id == plan.organization_id,
+                Membership.role == MemberRole.ADMIN
+            )
+        )
+        if not result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Only organization admins can delete plans.")
+
+        await db.delete(plan)
+        await db.commit()
+        return {"detail": "Plan deleted successfully."}
+
+    @staticmethod
+    async def get_plan_members(db: AsyncSession, plan_id: str):
+        from app.models.user import User
+        result = await db.execute(
+            select(User.id.label("user_id"), User.email, PlanMembership.joined_at)
+            .join(PlanMembership, User.id == PlanMembership.user_id)
+            .where(PlanMembership.plan_id == plan_id)
+        )
+        return result.all()
+
+    @staticmethod
+    async def list_cycles(db: AsyncSession, plan_id: str):
+        result = await db.execute(select(RotationCycle).where(RotationCycle.plan_id == plan_id).order_by(RotationCycle.ordinal))
+        return result.scalars().all()
+
+    @staticmethod
+    async def create_cycle(db: AsyncSession, user_id: str, plan_id: str, cycle_in: any):
+        plan = await PlanService.get_plan(db, plan_id)
+        
+        # Verify user is ADMIN
+        result = await db.execute(
+            select(Membership).where(
+                Membership.user_id == user_id,
+                Membership.organization_id == plan.organization_id,
+                Membership.role == MemberRole.ADMIN
+            )
+        )
+        if not result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Only organization admins can manage cycles.")
+
+        new_cycle = RotationCycle(
+            plan_id=plan_id,
+            payout_user_id=cycle_in.payout_user_id,
+            ordinal=cycle_in.ordinal,
+            due_date=cycle_in.due_date
+        )
+        db.add(new_cycle)
+        await db.commit()
+        await db.refresh(new_cycle)
+        return new_cycle
+
+    @staticmethod
+    async def update_cycle_status(db: AsyncSession, user_id: str, cycle_id: str, status_update: any):
+        result = await db.execute(select(RotationCycle).where(RotationCycle.id == cycle_id))
+        cycle = result.scalar_one_or_none()
+        if not cycle:
+            raise HTTPException(status_code=404, detail="Cycle not found")
+        
+        # Verify user is ADMIN
+        plan = await PlanService.get_plan(db, cycle.plan_id)
+        result = await db.execute(
+            select(Membership).where(
+                Membership.user_id == user_id,
+                Membership.organization_id == plan.organization_id,
+                Membership.role == MemberRole.ADMIN
+            )
+        )
+        if not result.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Only organization admins can update cycle status.")
+
+        cycle.status = status_update.status
+        await db.commit()
+        await db.refresh(cycle)
+        return cycle

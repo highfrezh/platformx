@@ -32,3 +32,19 @@ class MembershipOut(BaseModel):
 
 class JoinRequest(BaseModel):
     invite_code: str = Field(..., min_length=10, max_length=10)
+
+class OrganizationUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=3, max_length=255)
+    type: Optional[OrganizationType] = None
+
+class MemberRoleUpdate(BaseModel):
+    role: MemberRole
+
+class MemberOut(BaseModel):
+    user_id: str
+    email: str
+    role: MemberRole
+    joined_at: datetime
+
+    class Config:
+        from_attributes = True

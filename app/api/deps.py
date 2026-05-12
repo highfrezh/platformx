@@ -1,43 +1,32 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.config import settings
+from app.models.user import UserRole
+from app.core.security import decode_token
 from app.database.session import get_db
 from app.models.user import User
 from sqlalchemy import select
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
-async def get_current_user(
-    db: AsyncSession = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
-) -> User:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
-        )
-        username: str = payload.get("sub")
-        token_type: str = payload.get("type")
-        
-        if username is None or token_type != "access":
-            raise credentials_exception
-            
-    except JWTError:
-        raise credentials_exception
-        
-    result = await db.execute(select(User).where(User.email == username))
+async def get_current_login(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)):
+    payload = decode_token(token, expected_type="access")  # Only access tokens allowed
+    email = payload.get("sub")
+    if not email:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    email = email.lower()  # Normalize email to lowercase
+    result = await db.execute(select(User).filter(User.email == email))
     user = result.scalar_one_or_none()
-    
-    if user is None:
-        raise credentials_exception
-        
-    if not user.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
-        
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+def get_current_user(user: User = Depends(get_current_login)):
+    if user.role.value != UserRole.USER.value:
+        raise HTTPException(status_code=403, detail="User access required")
+    return user
+
+def get_current_admin(user: User = Depends(get_current_login)):
+    if user.role.value != UserRole.SUPERADMIN.value:
+        raise HTTPException(status_code=403, detail="Superadmin access required")
     return user

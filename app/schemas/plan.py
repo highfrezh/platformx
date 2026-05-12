@@ -27,10 +27,16 @@ class PlanMembershipOut(BaseModel):
     id: str
     plan_id: str
     user_id: str
+    target_amount: Optional[Decimal] = None
+    target_frequency: Optional[str] = None
     joined_at: datetime
 
     class Config:
         from_attributes = True
+
+class PlanJoin(BaseModel):
+    target_amount: Optional[Decimal] = None
+    target_frequency: Optional[str] = None
 
 class RotationCycleOut(BaseModel):
     id: str
@@ -40,6 +46,28 @@ class RotationCycleOut(BaseModel):
     due_date: datetime
     status: CycleStatus
     created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class PlanUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=3, max_length=255)
+    description: Optional[str] = Field(None, max_length=500)
+    contribution_frequency: Optional[str] = None
+    fixed_amount: Optional[Decimal] = None
+
+class RotationCycleCreate(BaseModel):
+    payout_user_id: str
+    ordinal: int
+    due_date: datetime
+
+class RotationCycleStatusUpdate(BaseModel):
+    status: CycleStatus
+
+class PlanMemberOut(BaseModel):
+    user_id: str
+    email: str
+    joined_at: datetime
 
     class Config:
         from_attributes = True

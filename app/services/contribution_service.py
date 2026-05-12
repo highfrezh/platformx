@@ -5,9 +5,11 @@ from datetime import datetime
 from app.models.contribution import Contribution, ContributionStatus
 from app.models.plan import Plan, PlanMembership
 from app.models.organization import Membership, MemberRole
-from app.schemas.contribution import ContributionCreate, ContributionProcess
-from app.tasks.ocr_tasks import process_receipt_ocr
+from app.services.ocr_service import OCRService
 from app.services.user_service import UserService
+from app.services.email_service import email_service
+from app.schemas.contribution import ContributionCreate, ContributionProcess
+from app.models.user import User
 
 class ContributionService:
     @staticmethod
@@ -37,9 +39,14 @@ class ContributionService:
         await db.commit()
         await db.refresh(new_contrib)
         
-        # Trigger OCR if a receipt is provided
+        # Trigger OCR synchronously if a receipt is provided
         if new_contrib.receipt_url:
-            process_receipt_ocr.delay(new_contrib.id, new_contrib.receipt_url)
+            results = OCRService.extract_data_from_image(new_contrib.receipt_url)
+            if results:
+                new_contrib.extracted_amount = results.get("amount")
+                new_contrib.extracted_date = results.get("date")
+                await db.commit()
+                await db.refresh(new_contrib)
             
         return new_contrib
 
@@ -81,10 +88,25 @@ class ContributionService:
         await db.commit()
         await db.refresh(contrib)
         
-        # Trigger stats update if approved
+        # Get user for email notification
+        user_result = await db.execute(select(User).where(User.id == contrib.user_id))
+        user = user_result.scalar_one_or_none()
+        
         if contrib.status == ContributionStatus.APPROVED:
-            # Simple assumption for MVP: if approved, it's considered on time
             await UserService.update_stats_on_contribution(db, contrib.user_id, is_on_time=True)
+            if user:
+                email_service.send_email(
+                    user.email,
+                    "Contribution Approved",
+                    f"Your contribution of {contrib.amount} has been approved."
+                )
+        elif contrib.status == ContributionStatus.REJECTED:
+            if user:
+                email_service.send_email(
+                    user.email,
+                    "Contribution Rejected",
+                    f"Your contribution of {contrib.amount} was rejected. Notes: {contrib.admin_notes}"
+                )
             
         return contrib
 
@@ -117,7 +139,40 @@ class ContributionService:
                 detail="Only organization admins can view all plan contributions."
             )
             
-        result = await db.execute(
-            select(Contribution).where(Contribution.plan_id == plan_id).order_by(Contribution.submitted_at.desc())
-        )
         return result.scalars().all()
+
+    @staticmethod
+    async def ocr_override(db: AsyncSession, user_id: str, contrib_id: str, override_in: any):
+        result = await db.execute(select(Contribution).where(Contribution.id == contrib_id))
+        contrib = result.scalar_one_or_none()
+        if not contrib:
+            raise HTTPException(status_code=404, detail="Contribution not found")
+        
+        # Check if pending
+        if contrib.status != ContributionStatus.PENDING:
+            raise HTTPException(status_code=400, detail="Can only override data for pending contributions.")
+
+        # Check permission
+        is_owner = (contrib.user_id == user_id)
+        
+        plan_result = await db.execute(select(Plan).where(Plan.id == contrib.plan_id))
+        plan = plan_result.scalar_one_or_none()
+        
+        admin_check = await db.execute(
+            select(Membership).where(
+                Membership.user_id == user_id,
+                Membership.organization_id == plan.organization_id,
+                Membership.role == MemberRole.ADMIN
+            )
+        )
+        is_admin = admin_check.scalar_one_or_none() is not None
+
+        if not (is_owner or is_admin):
+            raise HTTPException(status_code=403, detail="Not authorized to override this data.")
+
+        contrib.extracted_amount = override_in.amount
+        contrib.extracted_date = override_in.date
+        
+        await db.commit()
+        await db.refresh(contrib)
+        return contrib

@@ -1,0 +1,258 @@
+
+<style>
+  .ep-section { margin-bottom: 24px; }
+  .ep-header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--border-radius-lg); margin-bottom: 8px; cursor: pointer; user-select: none; }
+  .ep-header:hover { opacity: 0.85; }
+  .ep-title { font-size: 14px; font-weight: 500; }
+  .ep-count { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+  .ep-list { display: none; flex-direction: column; gap: 4px; padding: 0 4px; }
+  .ep-list.open { display: flex; }
+  .ep-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--border-radius-md); border: 1px solid var(--color-border-tertiary); background: var(--color-background-secondary); font-size: 13px; }
+  .ep-row:hover { border-color: var(--color-border-secondary); }
+  .method { font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 4px; min-width: 44px; text-align: center; font-family: var(--font-mono); }
+  .m-get    { background: #E6F1FB; color: #0C447C; }
+  .m-post   { background: #EAF3DE; color: #27500A; }
+  .m-put    { background: #FAEEDA; color: #633806; }
+  .m-patch  { background: #FBEAF0; color: #72243E; }
+  .m-delete { background: #FCEBEB; color: #791F1F; }
+  @media (prefers-color-scheme: dark) {
+    .m-get    { background: #0C447C; color: #B5D4F4; }
+    .m-post   { background: #27500A; color: #C0DD97; }
+    .m-put    { background: #633806; color: #FAC775; }
+    .m-patch  { background: #72243E; color: #F4C0D1; }
+    .m-delete { background: #791F1F; color: #F7C1C1; }
+  }
+  .ep-path { font-family: var(--font-mono); color: var(--color-text-primary); font-size: 12px; flex: 1; }
+  .ep-desc { color: var(--color-text-secondary); font-size: 12px; margin-left: auto; text-align: right; min-width: 160px; }
+  .ep-badge { font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 500; }
+  .badge-admin { background: #EEEDFE; color: #3C3489; }
+  .badge-auth  { background: #E1F5EE; color: #085041; }
+  @media (prefers-color-scheme: dark) {
+    .badge-admin { background: #3C3489; color: #CECBF6; }
+    .badge-auth  { background: #085041; color: #9FE1CB; }
+  }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-btn { font-size: 12px; padding: 4px 12px; border-radius: 20px; border: 1px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); cursor: pointer; }
+  .filter-btn.active { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+  .summary { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 16px; }
+  .chevron { transition: transform 0.2s; font-size: 12px; color: var(--color-text-secondary); }
+  .chevron.open { transform: rotate(90deg); }
+</style>
+
+<div style="padding: 16px 0">
+  <h2 class="sr-only">Backend API Endpoints Reference</h2>
+  <div class="filter-bar" id="filters">
+    <button class="filter-btn active" onclick="filterMethod('all', this)">All</button>
+    <button class="filter-btn" onclick="filterMethod('GET', this)">GET</button>
+    <button class="filter-btn" onclick="filterMethod('POST', this)">POST</button>
+    <button class="filter-btn" onclick="filterMethod('PUT', this)">PUT</button>
+    <button class="filter-btn" onclick="filterMethod('PATCH', this)">PATCH</button>
+    <button class="filter-btn" onclick="filterMethod('DELETE', this)">DELETE</button>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div id="sections"></div>
+</div>
+
+<script>
+const modules = [
+  {
+    id: "auth",
+    label: "Auth",
+    color: "#E1F5EE",
+    textColor: "#085041",
+    darkBg: "#085041",
+    darkText: "#9FE1CB",
+    endpoints: [
+      { method: "POST", path: "/api/v1/auth/register", desc: "Register new user" },
+      { method: "POST", path: "/api/v1/auth/login", desc: "Login, get tokens" },
+      { method: "POST", path: "/api/v1/auth/refresh", desc: "Refresh access token" },
+      { method: "POST", path: "/api/v1/auth/logout", desc: "Revoke refresh token" },
+      { method: "GET",  path: "/api/v1/auth/me", desc: "Get current user", tag: "auth" },
+      { method: "PATCH", path: "/api/v1/auth/me", desc: "Update profile", tag: "auth" },
+    ]
+  },
+  {
+    id: "orgs",
+    label: "Organizations",
+    color: "#EEEDFE",
+    textColor: "#3C3489",
+    darkBg: "#3C3489",
+    darkText: "#CECBF6",
+    endpoints: [
+      { method: "POST",   path: "/api/v1/organizations", desc: "Create organization", tag: "auth" },
+      { method: "GET",    path: "/api/v1/organizations", desc: "List user's organizations", tag: "auth" },
+      { method: "GET",    path: "/api/v1/organizations/{org_id}", desc: "Get organization detail", tag: "auth" },
+      { method: "PATCH",  path: "/api/v1/organizations/{org_id}", desc: "Update organization", tag: "admin" },
+      { method: "DELETE", path: "/api/v1/organizations/{org_id}", desc: "Delete organization", tag: "admin" },
+      { method: "POST",   path: "/api/v1/organizations/{org_id}/invite", desc: "Generate invite link", tag: "admin" },
+      { method: "POST",   path: "/api/v1/organizations/join", desc: "Join via invite code", tag: "auth" },
+      { method: "GET",    path: "/api/v1/organizations/{org_id}/members", desc: "List members", tag: "auth" },
+      { method: "DELETE", path: "/api/v1/organizations/{org_id}/members/{user_id}", desc: "Remove member", tag: "admin" },
+      { method: "PATCH",  path: "/api/v1/organizations/{org_id}/members/{user_id}", desc: "Update member role", tag: "admin" },
+    ]
+  },
+  {
+    id: "plans",
+    label: "Plans",
+    color: "#FAEEDA",
+    textColor: "#633806",
+    darkBg: "#633806",
+    darkText: "#FAC775",
+    endpoints: [
+      { method: "POST",   path: "/api/v1/organizations/{org_id}/plans", desc: "Create plan", tag: "admin" },
+      { method: "GET",    path: "/api/v1/organizations/{org_id}/plans", desc: "List plans in org", tag: "auth" },
+      { method: "GET",    path: "/api/v1/plans/{plan_id}", desc: "Get plan detail", tag: "auth" },
+      { method: "PATCH",  path: "/api/v1/plans/{plan_id}", desc: "Update plan", tag: "admin" },
+      { method: "DELETE", path: "/api/v1/plans/{plan_id}", desc: "Delete plan", tag: "admin" },
+      { method: "POST",   path: "/api/v1/plans/{plan_id}/join", desc: "Member joins a plan", tag: "auth" },
+      { method: "GET",    path: "/api/v1/plans/{plan_id}/members", desc: "List plan members", tag: "auth" },
+      { method: "GET",    path: "/api/v1/plans/{plan_id}/cycles", desc: "List rotation cycles", tag: "auth" },
+      { method: "POST",   path: "/api/v1/plans/{plan_id}/cycles", desc: "Create rotation cycle", tag: "admin" },
+      { method: "PATCH",  path: "/api/v1/plans/{plan_id}/cycles/{cycle_id}", desc: "Update cycle status", tag: "admin" },
+    ]
+  },
+  {
+    id: "contributions",
+    label: "Contributions",
+    color: "#E6F1FB",
+    textColor: "#0C447C",
+    darkBg: "#0C447C",
+    darkText: "#B5D4F4",
+    endpoints: [
+      { method: "POST",  path: "/api/v1/contributions", desc: "Submit contribution + receipt", tag: "auth" },
+      { method: "GET",   path: "/api/v1/contributions", desc: "List own contributions", tag: "auth" },
+      { method: "GET",   path: "/api/v1/contributions/{contribution_id}", desc: "Get contribution detail", tag: "auth" },
+      { method: "PATCH", path: "/api/v1/contributions/{contribution_id}", desc: "Update (pending only)", tag: "auth" },
+      { method: "DELETE",path: "/api/v1/contributions/{contribution_id}", desc: "Delete (pending only)", tag: "auth" },
+      { method: "GET",   path: "/api/v1/plans/{plan_id}/contributions", desc: "List contributions for plan", tag: "auth" },
+      { method: "POST",  path: "/api/v1/contributions/{contribution_id}/approve", desc: "Approve submission", tag: "admin" },
+      { method: "POST",  path: "/api/v1/contributions/{contribution_id}/reject", desc: "Reject submission", tag: "admin" },
+    ]
+  },
+  {
+    id: "ocr",
+    label: "OCR",
+    color: "#FAECE7",
+    textColor: "#712B13",
+    darkBg: "#712B13",
+    darkText: "#F5C4B3",
+    endpoints: [
+      { method: "POST", path: "/api/v1/ocr/extract", desc: "Extract data from receipt", tag: "auth" },
+      { method: "GET",  path: "/api/v1/ocr/{job_id}", desc: "Poll OCR job status", tag: "auth" },
+      { method: "PATCH",path: "/api/v1/contributions/{contribution_id}/ocr-override", desc: "Manual override OCR result", tag: "auth" },
+    ]
+  },
+  {
+    id: "uploads",
+    label: "File Uploads",
+    color: "#EAF3DE",
+    textColor: "#27500A",
+    darkBg: "#27500A",
+    darkText: "#C0DD97",
+    endpoints: [
+      { method: "POST", path: "/api/v1/uploads/presigned-url", desc: "Get S3 presigned upload URL", tag: "auth" },
+      { method: "POST", path: "/api/v1/uploads/confirm", desc: "Confirm upload completed", tag: "auth" },
+    ]
+  },
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    color: "#FBEAF0",
+    textColor: "#72243E",
+    darkBg: "#72243E",
+    darkText: "#F4C0D1",
+    endpoints: [
+      { method: "GET", path: "/api/v1/dashboard/member", desc: "Member summary & stats", tag: "auth" },
+      { method: "GET", path: "/api/v1/dashboard/admin/{org_id}", desc: "Admin overview for org", tag: "admin" },
+      { method: "GET", path: "/api/v1/users/{user_id}/stats", desc: "Trust & contribution stats", tag: "auth" },
+    ]
+  },
+  {
+    id: "notifications",
+    label: "Notifications",
+    color: "#E1F5EE",
+    textColor: "#085041",
+    darkBg: "#0F6E56",
+    darkText: "#9FE1CB",
+    endpoints: [
+      { method: "GET",   path: "/api/v1/notifications", desc: "List user notifications", tag: "auth" },
+      { method: "PATCH", path: "/api/v1/notifications/{id}/read", desc: "Mark as read", tag: "auth" },
+      { method: "PATCH", path: "/api/v1/notifications/read-all", desc: "Mark all as read", tag: "auth" },
+      { method: "GET",   path: "/api/v1/notifications/preferences", desc: "Get notification prefs", tag: "auth" },
+      { method: "PATCH", path: "/api/v1/notifications/preferences", desc: "Update notification prefs", tag: "auth" },
+    ]
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    color: "#EEEDFE",
+    textColor: "#26215C",
+    darkBg: "#3C3489",
+    darkText: "#CECBF6",
+    endpoints: [
+      { method: "GET", path: "/api/v1/reports/summary", desc: "Daily/weekly/monthly summary", tag: "admin" },
+      { method: "GET", path: "/api/v1/reports/export/excel", desc: "Export contributions as Excel", tag: "admin" },
+      { method: "GET", path: "/api/v1/reports/plans/{plan_id}", desc: "Plan-level report", tag: "admin" },
+    ]
+  },
+];
+
+let currentFilter = 'all';
+
+function render() {
+  const container = document.getElementById('sections');
+  container.innerHTML = '';
+  let total = 0, visible = 0;
+
+  modules.forEach(mod => {
+    const filtered = currentFilter === 'all' ? mod.endpoints : mod.endpoints.filter(e => e.method === currentFilter);
+    total += mod.endpoints.length;
+    visible += filtered.length;
+    if (filtered.length === 0) return;
+
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const bg = dark ? mod.darkBg : mod.color;
+    const tc = dark ? mod.darkText : mod.textColor;
+
+    const sec = document.createElement('div');
+    sec.className = 'ep-section';
+    sec.innerHTML = `
+      <div class="ep-header" style="background:${bg}20;border:1px solid ${bg}60" onclick="toggle('list-${mod.id}', this)">
+        <span class="chevron" id="chev-${mod.id}">›</span>
+        <span class="ep-title" style="color:${tc}">${mod.label}</span>
+        <span class="ep-count" style="background:${bg};color:${tc}">${filtered.length} endpoint${filtered.length !== 1 ? 's' : ''}</span>
+      </div>
+      <div class="ep-list" id="list-${mod.id}">
+        ${filtered.map(e => `
+          <div class="ep-row">
+            <span class="method m-${e.method.toLowerCase()}">${e.method}</span>
+            <span class="ep-path">${e.path}</span>
+            ${e.tag === 'admin' ? '<span class="ep-badge badge-admin">admin only</span>' : ''}
+            ${e.tag === 'auth' ? '' : ''}
+            <span class="ep-desc">${e.desc}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(sec);
+  });
+
+  document.getElementById('summary').textContent = `Showing ${visible} of ${total} endpoints across ${modules.length} modules`;
+}
+
+function toggle(id, header) {
+  const list = document.getElementById(id);
+  const chev = header.querySelector('.chevron');
+  list.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function filterMethod(method, btn) {
+  currentFilter = method;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+render();
+</script>

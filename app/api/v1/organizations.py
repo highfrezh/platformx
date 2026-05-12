@@ -4,7 +4,10 @@ from typing import List
 from app.database.session import get_db
 from app.api.deps import get_current_user
 from app.models.user import User
-from app.schemas.organization import OrganizationCreate, OrganizationOut, MembershipOut, JoinRequest
+from app.schemas.organization import (
+    OrganizationCreate, OrganizationOut, MembershipOut, JoinRequest,
+    OrganizationUpdate, MemberRoleUpdate, MemberOut
+)
 from app.services.organization_service import OrganizationService
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
@@ -16,6 +19,23 @@ async def create_organization(
     current_user: User = Depends(get_current_user)
 ):
     return await OrganizationService.create_organization(db, current_user.id, org_in)
+
+@router.patch("/{org_id}", response_model=OrganizationOut)
+async def update_organization(
+    org_id: str,
+    org_update: OrganizationUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await OrganizationService.update_organization(db, current_user.id, org_id, org_update)
+
+@router.delete("/{org_id}")
+async def delete_organization(
+    org_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await OrganizationService.delete_organization(db, current_user.id, org_id)
 
 @router.post("/join", response_model=MembershipOut)
 async def join_organization(
@@ -31,3 +51,31 @@ async def get_my_organizations(
     current_user: User = Depends(get_current_user)
 ):
     return await OrganizationService.get_user_organizations(db, current_user.id)
+
+@router.get("/{org_id}/members", response_model=List[MemberOut])
+async def get_organization_members(
+    org_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    # Any member can see the list of members
+    return await OrganizationService.get_organization_members(db, org_id)
+
+@router.patch("/{org_id}/members/{user_id}", response_model=MembershipOut)
+async def update_member_role(
+    org_id: str,
+    user_id: str,
+    role_update: MemberRoleUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await OrganizationService.update_member_role(db, current_user.id, org_id, user_id, role_update.role)
+
+@router.delete("/{org_id}/members/{user_id}")
+async def remove_member(
+    org_id: str,
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await OrganizationService.remove_member(db, current_user.id, org_id, user_id)

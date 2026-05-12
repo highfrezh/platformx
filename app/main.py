@@ -63,12 +63,20 @@ from app.api.v1.organizations import router as org_router
 from app.api.v1.plans import router as plan_router
 from app.api.v1.contributions import router as contrib_router
 from app.api.v1.stats import router as stats_router
+from app.api.v1.dashboard import router as dashboard_router
+from app.api.v1.ocr import router as ocr_router
+from app.api.v1.notifications import router as notifications_router
+from app.api.v1.reports import router as reports_router
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(org_router, prefix="/api/v1")
 app.include_router(plan_router, prefix="/api/v1")
 app.include_router(contrib_router, prefix="/api/v1")
 app.include_router(stats_router, prefix="/api/v1")
+app.include_router(dashboard_router, prefix="/api/v1")
+app.include_router(ocr_router, prefix="/api/v1")
+app.include_router(notifications_router, prefix="/api/v1")
+app.include_router(reports_router, prefix="/api/v1")
 
 # Mount local storage if enabled
 if settings.STORAGE_TYPE == "local":

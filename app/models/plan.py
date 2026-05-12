@@ -38,6 +38,11 @@ class PlanMembership(Base):
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
     plan_id = Column(String(36), ForeignKey("plans.id", ondelete="CASCADE"), nullable=False)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    
+    # Saving Pattern for Flexible Plans
+    target_amount = Column(Numeric(15, 2), nullable=True)
+    target_frequency = Column(String(50), nullable=True) # daily, weekly, monthly
+    
     joined_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
