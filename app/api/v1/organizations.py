@@ -79,3 +79,19 @@ async def remove_member(
     current_user: User = Depends(get_current_user)
 ):
     return await OrganizationService.remove_member(db, current_user.id, org_id, user_id)
+
+@router.get("/{org_id}", response_model=OrganizationOut)
+async def get_organization(
+    org_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await OrganizationService.get_organization(db, org_id)
+
+@router.post("/{org_id}/invite", response_model=OrganizationOut)
+async def regenerate_invite(
+    org_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return await OrganizationService.regenerate_invite_code(db, current_user.id, org_id)

@@ -73,3 +73,25 @@ async def upload_receipt(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e)
         )
+
+@router.post("/{contribution_id}/approve", response_model=ContributionOut)
+async def approve_contribution(
+    contribution_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from app.schemas.contribution import ContributionProcess
+    from app.models.contribution import ContributionStatus
+    process_in = ContributionProcess(status=ContributionStatus.APPROVED, admin_notes="Approved via quick action")
+    return await ContributionService.process_contribution(db, current_user.id, contribution_id, process_in)
+
+@router.post("/{contribution_id}/reject", response_model=ContributionOut)
+async def reject_contribution(
+    contribution_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from app.schemas.contribution import ContributionProcess
+    from app.models.contribution import ContributionStatus
+    process_in = ContributionProcess(status=ContributionStatus.REJECTED, admin_notes="Rejected via quick action")
+    return await ContributionService.process_contribution(db, current_user.id, contribution_id, process_in)

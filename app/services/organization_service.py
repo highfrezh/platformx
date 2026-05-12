@@ -191,3 +191,37 @@ class OrganizationService:
         await db.delete(org)
         await db.commit()
         return {"detail": "Organization deleted successfully."}
+
+    @staticmethod
+    async def get_organization(db: AsyncSession, org_id: str):
+        result = await db.execute(select(Organization).where(Organization.id == org_id))
+        org = result.scalar_one_or_none()
+        if not org:
+            raise HTTPException(status_code=404, detail="Organization not found.")
+        return org
+
+    @staticmethod
+    async def regenerate_invite_code(db: AsyncSession, admin_id: str, org_id: str):
+        # Verify admin
+        admin_check = await db.execute(
+            select(Membership).where(
+                Membership.user_id == admin_id,
+                Membership.organization_id == org_id,
+                Membership.role == MemberRole.ADMIN
+            )
+        )
+        if not admin_check.scalar_one_or_none():
+            raise HTTPException(status_code=403, detail="Only admins can regenerate invite codes.")
+
+        org = await OrganizationService.get_organization(db, org_id)
+        
+        while True:
+            new_code = OrganizationService.generate_invite_code()
+            result = await db.execute(select(Organization).where(Organization.invite_code == new_code))
+            if not result.scalar_one_or_none():
+                break
+        
+        org.invite_code = new_code
+        await db.commit()
+        await db.refresh(org)
+        return org
