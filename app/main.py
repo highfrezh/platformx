@@ -69,6 +69,7 @@ from app.api.v1.notifications import router as notifications_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.uploads import router as uploads_router
 from app.api.v1.users import router as users_router
+from app.api.v1.superadmin import router as superadmin_router
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(org_router, prefix="/api/v1")
@@ -81,6 +82,7 @@ app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(reports_router, prefix="/api/v1")
 app.include_router(uploads_router, prefix="/api/v1")
 app.include_router(users_router, prefix="/api/v1")
+app.include_router(superadmin_router, prefix="/api/v1")
 
 # Mount local storage if enabled
 if settings.STORAGE_TYPE == "local":

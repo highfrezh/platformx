@@ -22,11 +22,12 @@ async def get_current_login(token: str = Depends(oauth2_scheme), db: AsyncSessio
     return user
 
 def get_current_user(user: User = Depends(get_current_login)):
-    if user.role.value != UserRole.USER.value:
-        raise HTTPException(status_code=403, detail="User access required")
+    # Any active user (regular or superadmin) can access standard routes
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Inactive user")
     return user
 
-def get_current_admin(user: User = Depends(get_current_login)):
-    if user.role.value != UserRole.SUPERADMIN.value:
+def get_superadmin(user: User = Depends(get_current_login)):
+    if user.role != UserRole.SUPERADMIN:
         raise HTTPException(status_code=403, detail="Superadmin access required")
     return user
