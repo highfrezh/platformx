@@ -14,6 +14,7 @@ async def get_user_stats(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Get or create statistics for a specific user."""
     # Any logged in user can view stats of another (for trust verification)
     stats = await UserService.get_or_create_stats(db, user_id)
     return stats

@@ -19,6 +19,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
+    """Register a new user account and send an activation OTP."""
     return await UserService.register_user(db, user_in)
 
 
@@ -28,6 +29,7 @@ async def activate_user_route(
     request: ActivateUser,
     db: AsyncSession = Depends(get_db)
 ):
+    """Activate a user account using the OTP sent during registration."""
     return await UserService.activate_user(db, request.email, request.otp)
 
 
@@ -37,12 +39,14 @@ async def resend_otp_route(
     request: ActivateUser,
     db: AsyncSession = Depends(get_db)
 ):
+    """Resend the activation OTP to the user's email."""
     return await UserService.resend_otp(db, request.email)
 
 
 # Login
 @router.post("/login", response_model=TokenResponse)
 async def login(data: UserLogin, db: AsyncSession = Depends(get_db)):
+    """Authenticate user and return access and refresh tokens."""
     user = await UserService.authenticate_user(db, data.email, data.password)
     access_token, refresh_token = UserService.generate_user_tokens(user)
     return {
@@ -56,6 +60,7 @@ async def login(data: UserLogin, db: AsyncSession = Depends(get_db)):
 # Refresh access token using refresh token
 @router.post("/refresh", response_model=RefreshTokenResponse)
 async def refresh_token(request: RefreshRequest):
+    """Issue a new access token using a valid refresh token."""
     payload = decode_token(request.refresh_token, expected_type="refresh")
     new_access_token = create_access_token({
         "sub": payload["sub"],
@@ -74,6 +79,7 @@ async def request_reset(
     request: PasswordReset,
     db: AsyncSession = Depends(get_db)
 ):
+    """Request a password reset OTP."""
     return await UserService.request_password_reset(db, request.email)
 
 
@@ -83,6 +89,7 @@ async def verify_otp(
     request: OPTResponse,
     db: AsyncSession = Depends(get_db)
 ):
+    """Verify the password reset OTP."""
     return await UserService.verify_otp_service(db, request.otp, request.email)
 
 
@@ -92,6 +99,7 @@ async def reset_password(
     request: PasswordResetOTP,
     db: AsyncSession = Depends(get_db)
 ):
+    """Reset the user password using a verified OTP."""
     if request.new_password != request.confirm_password:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -102,6 +110,7 @@ async def reset_password(
 
 @router.get("/me", response_model=UserOut)
 async def get_me(current_user: User = Depends(get_current_user)):
+    """Get profile information for the currently logged-in user."""
     return current_user
 
 
@@ -111,6 +120,7 @@ async def update_me(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Update profile information or password for the current user."""
     if user_update.password:
         current_user.hashed_password = UserService.hash_password(user_update.password)
     if user_update.full_name:

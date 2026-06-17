@@ -29,7 +29,7 @@ async def get_user_detailed_stats(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(get_superadmin)
 ):
-    """Get full financial behavior profile for a user."""
+    """Get full financial behavior profile for any user (Superadmin only)."""
     return await SuperadminService.get_user_detailed_stats(db, user_id)
 
 @router.get("/analytics/trust-scores")
@@ -37,7 +37,7 @@ async def get_trust_analytics(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(get_superadmin)
 ):
-    """Get leaderboard and risk analysis."""
+    """Get leaderboard and risk analysis for trust scores."""
     return await SuperadminService.get_trust_analytics(db)
 
 @router.get("/analytics/trends")
@@ -45,7 +45,7 @@ async def get_platform_trends(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(get_superadmin)
 ):
-    """Get global contribution trends."""
+    """Get global contribution volume trends (Superadmin only)."""
     return await SuperadminService.get_global_contribution_trends(db)
 
 @router.get("/organizations", response_model=List[OrganizationOut])
@@ -53,7 +53,7 @@ async def list_all_organizations(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(get_superadmin)
 ):
-    """List all organizations on the platform."""
+    """List every organization on the platform (Superadmin only)."""
     result = await db.execute(select(Organization).order_by(Organization.created_at.desc()))
     return result.scalars().all()
 
@@ -62,7 +62,7 @@ async def get_platform_stats(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(get_superadmin)
 ):
-    """Global platform statistics."""
+    """Global platform statistics for administrative overview."""
     user_count = await db.execute(select(func.count(User.id)))
     org_count = await db.execute(select(func.count(Organization.id)))
     total_processed = await db.execute(select(func.sum(Contribution.amount)))
@@ -79,7 +79,7 @@ async def verify_user_manually(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(get_superadmin)
 ):
-    """Manually verify a user."""
+    """Manually verify a user's account status."""
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if not user:

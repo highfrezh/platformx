@@ -16,6 +16,7 @@ async def submit_contribution(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Submit a new contribution (proof of payment) for a plan."""
     return await ContributionService.submit_contribution(db, current_user.id, contrib_in)
 
 @router.patch("/{contribution_id}/process", response_model=ContributionOut)
@@ -25,6 +26,7 @@ async def process_contribution(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Approve or Reject a contribution (Admin only)."""
     return await ContributionService.process_contribution(db, current_user.id, contribution_id, process_in)
 
 @router.patch("/{contribution_id}/ocr-override", response_model=ContributionOut)
@@ -34,6 +36,7 @@ async def ocr_override(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Manually override OCR-extracted values for a contribution."""
     return await ContributionService.ocr_override(db, current_user.id, contribution_id, override_in)
 
 @router.get("/", response_model=List[ContributionOut])
@@ -42,6 +45,7 @@ async def get_my_contributions(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """List all contributions submitted by the current user."""
     return await ContributionService.get_user_contributions(db, current_user.id)
 
 @router.get("/plan/{plan_id}", response_model=List[ContributionOut])
@@ -50,6 +54,7 @@ async def get_plan_contributions(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """List all contributions for a specific savings plan."""
     return await ContributionService.get_plan_contributions(db, current_user.id, plan_id)
 
 @router.post("/upload-receipt")
@@ -57,6 +62,7 @@ async def upload_receipt(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user)
 ):
+    """Upload a receipt image or PDF to temporary storage."""
     # Validate file type
     allowed_types = ["image/jpeg", "image/png", "application/pdf"]
     if file.content_type not in allowed_types:
@@ -81,6 +87,7 @@ async def get_contribution(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Get detailed information about a specific contribution."""
     return await ContributionService.get_contribution(db, current_user.id, contribution_id)
 
 @router.patch("/{contribution_id}", response_model=ContributionOut)
@@ -90,6 +97,7 @@ async def update_contribution(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Update a pending contribution (Amount only)."""
     return await ContributionService.update_contribution(db, current_user.id, contribution_id, amount)
 
 @router.delete("/{contribution_id}")
@@ -98,6 +106,7 @@ async def delete_contribution(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Delete a pending contribution."""
     return await ContributionService.delete_contribution(db, current_user.id, contribution_id)
 
 @router.post("/{contribution_id}/approve", response_model=ContributionOut)

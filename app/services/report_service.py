@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
+from app.models.user import User
 from app.models.contribution import Contribution, ContributionStatus
 from app.models.plan import Plan, PlanMembership
 from app.models.organization import Membership

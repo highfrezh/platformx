@@ -12,6 +12,7 @@ async def get_presigned_url(
     request: PresignedUrlRequest,
     current_user: User = Depends(get_current_user)
 ):
+    """Generate a presigned URL for direct client-side upload to S3/Storage."""
     # In a real app with S3, you'd call self.client.generate_presigned_post
     # For now, since we have a custom upload logic, we'll return a mock URL
     # or a dedicated upload endpoint URL if using local storage.
@@ -31,4 +32,5 @@ async def confirm_upload(
     request: UploadConfirmRequest,
     current_user: User = Depends(get_current_user)
 ):
+    """Confirm that a file has been successfully uploaded via a presigned URL."""
     return {"detail": "Upload confirmed", "file_url": request.file_url}

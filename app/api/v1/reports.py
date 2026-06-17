@@ -17,6 +17,7 @@ async def get_org_summary(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Get a summary of contributions for an organization over a specific period."""
     # Authorization check
     # Only admins of the org should see reports
     # (Implementation detail: OrganizationService has an internal check)
@@ -28,6 +29,7 @@ async def get_plan_report(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Get detailed contribution statistics for a specific savings plan."""
     return await ReportService.get_plan_report(db, plan_id)
 
 from fastapi.responses import StreamingResponse
@@ -38,6 +40,7 @@ async def export_excel(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    """Export all contributions for an organization to an Excel file."""
     # Only admins or owners can export
     # For now, we trust the org_id is valid for this user
     output = await ReportService.export_excel(db, org_id)
